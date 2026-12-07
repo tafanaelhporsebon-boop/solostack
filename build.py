@@ -94,7 +94,7 @@ TEMPLATE = """<!DOCTYPE html>
 <main><article>{body}</article>
 <p class="note">Prices are from vendor pages in late 2026 and may have changed — check before you buy. No affiliate links yet.</p>
 <p><a href="../index.html">&larr; Back to all guides</a></p></main>
-<footer><p>{brand} — tools for a one-person business. Draft, not published.</p></footer>
+<footer><p>{brand} — tools for a one-person business.</p></footer>
 </body></html>"""
 
 articles = []
@@ -129,7 +129,7 @@ index = f"""<!DOCTYPE html>
 <section><h2>How we choose</h2>
 <p>Decision first, features second. We test with real solo work, time the editing and setup, and only recommend paying when the free plan hits a limit you can name. Prices are checked against vendor pages and may change.</p></section>
 </main>
-<footer><p>{BRAND} — tools for a one-person business. Draft, not published yet.</p></footer>
+<footer><p>{BRAND} — tools for a one-person business.</p></footer>
 </body></html>"""
 (ROOT / "index.html").write_text(index, encoding="utf-8")
 print(f"Built {len(articles)} articles: {[a[1] for a in articles]}")
