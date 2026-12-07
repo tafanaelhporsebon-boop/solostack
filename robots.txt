@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tafanaelhporsebon-boop.github.io/solostack/sitemap.xml

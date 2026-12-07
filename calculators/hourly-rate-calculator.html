@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freelance Hourly Rate Calculator — SoloStack</title>
+<meta name="description" content="Free freelance hourly rate calculator: enter your target yearly income, billable hours and expenses, and get the hourly rate you should charge — plus a buffer rate for taxes and slow weeks.">
+<link rel="stylesheet" href="../style.css">
+<style>
+label{display:block;font-weight:600;margin:1rem 0 .25rem}
+input[type=number]{width:100%;max-width:320px;padding:.55rem .7rem;font-size:1rem;border:1px solid #ccc;border-radius:8px}
+input[type=number].invalid{border-color:#c00;background:#fff5f5}
+button{margin-top:1.25rem;padding:.65rem 1.4rem;font-size:1rem;font-weight:700;color:#fff;background:#2563eb;border:0;border-radius:8px;cursor:pointer}
+button:hover{background:#1d4ed8}
+.result{border:1px solid #e5e5e5;border-radius:10px;padding:1.25rem;margin-top:1.5rem;background:#f8fafc}
+.result .big{font-size:2rem;font-weight:800;color:#111}
+.result .buffer{font-size:1.25rem;font-weight:700;color:#2563eb}
+.error{color:#c00;font-size:.95rem;margin-top:.75rem}
+.hint{color:#666;font-size:.9rem}
+</style></head>
+<body><header><a class="brand" href="../index.html">SoloStack</a>
+<p class="tagline">The right tools for a one-person business.</p>
+<nav><a href="../index.html">Home</a></nav></header>
+<main><article>
+<h1>Freelance Hourly Rate Calculator</h1>
+<p>Most freelancers guess their rate — and undercharge. Enter the income you actually want, the hours you can realistically bill, and your business costs. The calculator does the rest. No sign-up, nothing is sent anywhere: everything runs in your browser.</p>
+
+<form id="rate-form" novalidate>
+<label for="income">Desired annual income (US$)</label>
+<input type="number" id="income" min="0" step="100" value="60000" required>
+<p class="hint">What you want to take home in a year, before business expenses. Example: $60,000.</p>
+
+<label for="hours">Billable hours per week</label>
+<input type="number" id="hours" min="1" max="80" step="1" value="25" required>
+<p class="hint">Only the hours clients pay for — not admin, marketing or learning. Example: 25.</p>
+
+<label for="weeks">Weeks worked per year</label>
+<input type="number" id="weeks" min="1" max="52" step="1" value="48" required>
+<p class="hint">52 minus holidays and time off. Example: 48 (4 weeks off).</p>
+
+<label for="expenses">Annual business expenses (US$, optional)</label>
+<input type="number" id="expenses" min="0" step="100" value="5000">
+<p class="hint">Software, equipment, coworking, insurance. Example: $5,000.</p>
+
+<button type="submit">Calculate my rate</button>
+<p class="error" id="error" role="alert"></p>
+</form>
+
+<div class="result" id="result" hidden>
+<p>Your suggested hourly rate:</p>
+<p class="big" id="rate">$0 / hour</p>
+<p>With a 20% buffer for taxes and slow weeks: <span class="buffer" id="buffer-rate">$0 / hour</span></p>
+<p id="explain"></p>
+</div>
+
+<h2>How the number is calculated</h2>
+<p><strong>Base rate = (desired income + annual expenses) &divide; (billable hours per week &times; weeks per year).</strong> With the example values: ($60,000 + $5,000) &divide; (25 &times; 48) = $65,000 &divide; 1,200 hours = about $54 per hour. The buffer rate adds 20% on top, because taxes, unpaid invoices and quiet weeks are not optional — they are part of the job. If the result looks high, the fix is usually fewer billable hours than you assumed, not a lower income goal.</p>
+</article>
+<p class="note">A calculator is a starting point, not a price quote. Check what others in your niche charge, then adjust. No affiliate links.</p>
+<p><a href="../index.html">&larr; Back to all guides</a></p></main>
+<footer><p>SoloStack — tools for a one-person business.</p></footer>
+<script>
+(function () {
+  var form = document.getElementById('rate-form');
+  var errorEl = document.getElementById('error');
+  var resultEl = document.getElementById('result');
+  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+  function readNum(id) {
+    var el = document.getElementById(id);
+    var raw = el.value.trim();
+    if (raw === '') return { ok: false, el: el, msg: 'Please fill in every field (expenses can be 0).' };
+    var n = Number(raw);
+    if (!isFinite(n)) return { ok: false, el: el, msg: 'Please enter numbers only — no text or symbols.' };
+    if (n < 0) return { ok: false, el: el, msg: 'Negative numbers are not allowed.' };
+    return { ok: true, el: el, value: n };
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errorEl.textContent = '';
+    resultEl.hidden = true;
+    form.querySelectorAll('input').forEach(function (i) { i.classList.remove('invalid'); });
+
+    var income = readNum('income');
+    var hours = readNum('hours');
+    var weeks = readNum('weeks');
+    var expenses = readNum('expenses');
+    var firstBad = [income, hours, weeks, expenses].find(function (r) { return !r.ok; });
+    if (firstBad) {
+      firstBad.el.classList.add('invalid');
+      errorEl.textContent = firstBad.msg;
+      firstBad.el.focus();
+      return;
+    }
+    if (hours.value <= 0) { return fail('hours', 'Billable hours per week must be more than 0.'); }
+    if (hours.value > 80) { return fail('hours', 'Billable hours per week cannot be more than 80.'); }
+    if (weeks.value <= 0 || weeks.value > 52) { return fail('weeks', 'Weeks worked per year must be between 1 and 52.'); }
+
+    function fail(id, msg) {
+      var el = document.getElementById(id);
+      el.classList.add('invalid');
+      errorEl.textContent = msg;
+      el.focus();
+    }
+
+    var totalHours = hours.value * weeks.value;
+    var base = (income.value + expenses.value) / totalHours;
+    var buffer = base * 1.2;
+    document.getElementById('rate').textContent = money.format(base) + ' / hour';
+    document.getElementById('buffer-rate').textContent = money.format(buffer) + ' / hour';
+    document.getElementById('explain').textContent =
+      'How we got there: (' + money.format(income.value) + ' income + ' + money.format(expenses.value) +
+      ' expenses) ÷ (' + hours.value + ' hours/week × ' + weeks.value + ' weeks) = ' +
+      money.format(income.value + expenses.value) + ' ÷ ' + totalHours.toLocaleString('en-US') +
+      ' billable hours = ' + money.format(base) + '/hour. The buffer rate (' + money.format(buffer) +
+      '/hour) adds 20% for taxes and weeks with no billable work.';
+    resultEl.hidden = false;
+  });
+})();
+</script>
+</body></html>

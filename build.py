@@ -126,6 +126,14 @@ index = f"""<!DOCTYPE html>
 <main><h1>Tools for people who work alone</h1>
 <p>No team, no IT department, no budget for five subscriptions that do the same job. Every guide here compares the tools solo freelancers and creators actually buy, with real prices and a clear pick at the end.</p>
 <section class="grid">{cards}</section>
+<section><h2>Free calculators</h2>
+<p>No sign-up, no data leaves your browser — just the math.</p>
+<div class="grid">
+<article class="card"><h2><a href="calculators/hourly-rate-calculator.html">Freelance Hourly Rate Calculator</a></h2><p>Enter your target income, billable hours and expenses to find the hourly rate you should actually charge — plus a 20% buffer rate for taxes and slow weeks.</p>
+<p><a href="calculators/hourly-rate-calculator.html">Calculate your rate &rarr;</a></p></article>
+<article class="card"><h2><a href="calculators/tool-cost-calculator.html">Tool Cost Calculator</a></h2><p>Add up every tool subscription you pay for and see your real monthly and yearly total — with a tip when the stack gets expensive.</p>
+<p><a href="calculators/tool-cost-calculator.html">Add up my tools &rarr;</a></p></article>
+</div></section>
 <section><h2>How we choose</h2>
 <p>Decision first, features second. We test with real solo work, time the editing and setup, and only recommend paying when the free plan hits a limit you can name. Prices are checked against vendor pages and may change.</p></section>
 </main>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool Cost Calculator — SoloStack</title>
+<meta name="description" content="Free monthly tool cost calculator for freelancers: add the tools you pay for, see your total monthly and yearly spend, and find out whether you are paying for tools you could replace for free.">
+<link rel="stylesheet" href="../style.css">
+<style>
+.tool-row{display:flex;gap:.5rem;margin:.5rem 0;align-items:center;flex-wrap:wrap}
+.tool-row input[type=text]{flex:2;min-width:140px;padding:.55rem .7rem;font-size:1rem;border:1px solid #ccc;border-radius:8px}
+.tool-row input[type=number]{flex:1;min-width:90px;padding:.55rem .7rem;font-size:1rem;border:1px solid #ccc;border-radius:8px}
+.tool-row input.invalid{border-color:#c00;background:#fff5f5}
+.remove-btn{padding:.55rem .8rem;font-size:.9rem;font-weight:600;color:#c00;background:#fff;border:1px solid #e5a3a3;border-radius:8px;cursor:pointer}
+.add-btn{margin-top:.75rem;padding:.6rem 1.2rem;font-size:1rem;font-weight:700;color:#2563eb;background:#fff;border:1px solid #2563eb;border-radius:8px;cursor:pointer}
+.calc-btn{margin-top:1.25rem;padding:.65rem 1.4rem;font-size:1rem;font-weight:700;color:#fff;background:#2563eb;border:0;border-radius:8px;cursor:pointer}
+.calc-btn:hover{background:#1d4ed8}
+.result{border:1px solid #e5e5e5;border-radius:10px;padding:1.25rem;margin-top:1.5rem;background:#f8fafc}
+.result .big{font-size:2rem;font-weight:800;color:#111}
+.result .year{font-size:1.25rem;font-weight:700;color:#2563eb}
+.error{color:#c00;font-size:.95rem;margin-top:.75rem}
+.hint{color:#666;font-size:.9rem}
+</style></head>
+<body><header><a class="brand" href="../index.html">SoloStack</a>
+<p class="tagline">The right tools for a one-person business.</p>
+<nav><a href="../index.html">Home</a></nav></header>
+<main><article>
+<h1>Tool Cost Calculator</h1>
+<p>Subscriptions are small on their own and big together. List every tool you pay for each month and see the real total — then decide which ones earn their keep. No sign-up, nothing is sent anywhere: everything runs in your browser.</p>
+<p class="hint">Example prices below are from vendor pages in December 2026 (annual billing where listed) and may have changed — edit them to match your own bills.</p>
+
+<form id="cost-form" novalidate>
+<div id="rows">
+<div class="tool-row">
+<input type="text" class="tool-name" value="Notion (Plus)" aria-label="Tool name" maxlength="60">
+<input type="number" class="tool-cost" value="10" min="0" step="0.01" aria-label="Monthly cost in US dollars">
+<button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>
+</div>
+<div class="tool-row">
+<input type="text" class="tool-name" value="Toggl Track (Starter)" aria-label="Tool name" maxlength="60">
+<input type="number" class="tool-cost" value="9" min="0" step="0.01" aria-label="Monthly cost in US dollars">
+<button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>
+</div>
+<div class="tool-row">
+<input type="text" class="tool-name" value="Canva Pro" aria-label="Tool name" maxlength="60">
+<input type="number" class="tool-cost" value="15" min="0" step="0.01" aria-label="Monthly cost in US dollars">
+<button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>
+</div>
+<div class="tool-row">
+<input type="text" class="tool-name" value="Calendly (Standard)" aria-label="Tool name" maxlength="60">
+<input type="number" class="tool-cost" value="10" min="0" step="0.01" aria-label="Monthly cost in US dollars">
+<button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>
+</div>
+</div>
+<button type="button" class="add-btn" id="add-row">+ Add another tool</button><br>
+<button type="submit" class="calc-btn">Calculate my total</button>
+<p class="error" id="error" role="alert"></p>
+</form>
+
+<div class="result" id="result" hidden>
+<p>Your tools cost:</p>
+<p class="big" id="monthly">$0 / month</p>
+<p>That is <span class="year" id="yearly">$0</span> per year, across <span id="count">0</span> tools.</p>
+<p id="tip"></p>
+</div>
+
+<h2>What to do with the number</h2>
+<p>If the total is under $50 a month, you are probably fine — most solo businesses spend $20–50 on tools. Over $50, audit every line: do you use it weekly, and is there a free plan that covers what you actually do? Two tools doing the same job is the most common waste. Cancel one, keep the money, and revisit the list every three months.</p>
+</article>
+<p class="note">Prices shown are examples from vendor pages in December 2026 and may have changed — check before you buy. No affiliate links.</p>
+<p><a href="../index.html">&larr; Back to all guides</a></p></main>
+<footer><p>SoloStack — tools for a one-person business.</p></footer>
+<script>
+(function () {
+  var form = document.getElementById('cost-form');
+  var rowsEl = document.getElementById('rows');
+  var errorEl = document.getElementById('error');
+  var resultEl = document.getElementById('result');
+  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+
+  function makeRow() {
+    var row = document.createElement('div');
+    row.className = 'tool-row';
+    row.innerHTML =
+      '<input type="text" class="tool-name" placeholder="Tool name" aria-label="Tool name" maxlength="60">' +
+      '<input type="number" class="tool-cost" placeholder="0.00" min="0" step="0.01" aria-label="Monthly cost in US dollars">' +
+      '<button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>';
+    return row;
+  }
+
+  document.getElementById('add-row').addEventListener('click', function () {
+    rowsEl.appendChild(makeRow());
+    rowsEl.lastElementChild.querySelector('.tool-name').focus();
+  });
+
+  rowsEl.addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-btn')) {
+      var rows = rowsEl.querySelectorAll('.tool-row');
+      if (rows.length <= 1) {
+        errorEl.textContent = 'Keep at least one tool row — or set its cost to 0.';
+        return;
+      }
+      errorEl.textContent = '';
+      e.target.closest('.tool-row').remove();
+    }
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errorEl.textContent = '';
+    resultEl.hidden = true;
+    var total = 0, count = 0;
+    var costs = rowsEl.querySelectorAll('.tool-cost');
+    for (var i = 0; i < costs.length; i++) {
+      var el = costs[i];
+      el.classList.remove('invalid');
+      var raw = el.value.trim();
+      if (raw === '') {
+        el.classList.add('invalid');
+        errorEl.textContent = 'Every tool needs a monthly cost — enter 0 for a free tool.';
+        el.focus();
+        return;
+      }
+      var n = Number(raw);
+      if (!isFinite(n)) {
+        el.classList.add('invalid');
+        errorEl.textContent = 'Please enter numbers only — no text or symbols in the cost fields.';
+        el.focus();
+        return;
+      }
+      if (n < 0) {
+        el.classList.add('invalid');
+        errorEl.textContent = 'Negative costs are not allowed.';
+        el.focus();
+        return;
+      }
+      total += n;
+      count++;
+    }
+    var yearly = total * 12;
+    document.getElementById('monthly').textContent = money.format(total) + ' / month';
+    document.getElementById('yearly').textContent = money.format(yearly);
+    document.getElementById('count').textContent = count;
+    var tipEl = document.getElementById('tip');
+    if (total > 50) {
+      tipEl.innerHTML = 'Tip: over $50 a month is worth an audit. Check our guide to the ' +
+        '<a href="../articles/best-free-tools-solopreneurs.html">best free tools for solopreneurs</a> — ' +
+        'several paid tools on this list have a free plan that covers the basics, and you could save ' +
+        money.format(yearly - 600) + ' a year by getting back under $50/month.';
+    } else if (total === 0) {
+      tipEl.textContent = 'Tip: $0 a month — either you run entirely on free plans (great) or you forgot a subscription. Double-check your bank statement for annual charges.';
+    } else {
+      tipEl.textContent = 'Tip: under $50 a month is a healthy stack for a solo business. Revisit this list every 3 months — subscriptions creep up quietly.';
+    }
+    resultEl.hidden = false;
+  });
+})();
+</script>
+</body></html>
