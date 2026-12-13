@@ -1,8 +1,14 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en-US"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tool Cost Calculator — SoloStack</title>
-<meta name="description" content="Free monthly tool cost calculator for freelancers: add the tools you pay for, see your total monthly and yearly spend, and find out whether you are paying for tools you could replace for free.">
+<meta name="description" content="Free tool cost calculator: add up your monthly subscriptions and see your real monthly and yearly total, with a tip when the stack gets expensive.">
+<link rel="canonical" href="https://tafanaelhporsebon-boop.github.io/solostack/calculators/tool-cost-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SoloStack">
+<meta property="og:title" content="Tool Cost Calculator — SoloStack">
+<meta property="og:description" content="Free tool cost calculator: add up your monthly subscriptions and see your real monthly and yearly total, with a tip when the stack gets expensive.">
+<meta property="og:url" content="https://tafanaelhporsebon-boop.github.io/solostack/calculators/tool-cost-calculator.html">
 <link rel="stylesheet" href="../style.css">
 <style>
 .tool-row{display:flex;gap:.5rem;margin:.5rem 0;align-items:center;flex-wrap:wrap}
@@ -21,11 +27,11 @@
 </style></head>
 <body><header><a class="brand" href="../index.html">SoloStack</a>
 <p class="tagline">The right tools for a one-person business.</p>
-<nav><a href="../index.html">Home</a></nav></header>
+<nav><a href="../index.html">Home</a> · <a href="../about.html">About</a> · <a href="../privacy.html">Privacy</a></nav></header>
 <main><article>
 <h1>Tool Cost Calculator</h1>
 <p>Subscriptions are small on their own and big together. List every tool you pay for each month and see the real total — then decide which ones earn their keep. No sign-up, nothing is sent anywhere: everything runs in your browser.</p>
-<p class="hint">Example prices below are from vendor pages in December 2026 (annual billing where listed) and may have changed — edit them to match your own bills.</p>
+<p class="hint">Example prices below are from vendor pages in December 2026 (annual billing where listed) and may have changed — edit them to match your own bills. Canva Pro: $12/month on annual billing ($144/year), checked December 13, 2026 on <a href="https://www.canva.com/pricing">Canva's official pricing page</a>.</p>
 
 <form id="cost-form" novalidate>
 <div id="rows">
@@ -40,8 +46,8 @@
 <button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>
 </div>
 <div class="tool-row">
-<input type="text" class="tool-name" value="Canva Pro" aria-label="Tool name" maxlength="60">
-<input type="number" class="tool-cost" value="15" min="0" step="0.01" aria-label="Monthly cost in US dollars">
+<input type="text" class="tool-name" value="Canva Pro (annual billing)" aria-label="Tool name" maxlength="60">
+<input type="number" class="tool-cost" value="12" min="0" step="0.01" aria-label="Monthly cost in US dollars">
 <button type="button" class="remove-btn" aria-label="Remove this tool">Remove</button>
 </div>
 <div class="tool-row">
@@ -55,7 +61,7 @@
 <p class="error" id="error" role="alert"></p>
 </form>
 
-<div class="result" id="result" hidden>
+<div class="result" id="result" hidden aria-live="polite" aria-atomic="true">
 <p>Your tools cost:</p>
 <p class="big" id="monthly">$0 / month</p>
 <p>That is <span class="year" id="yearly">$0</span> per year, across <span id="count">0</span> tools.</p>
@@ -67,7 +73,7 @@
 </article>
 <p class="note">Prices shown are examples from vendor pages in December 2026 and may have changed — check before you buy. No affiliate links.</p>
 <p><a href="../index.html">&larr; Back to all guides</a></p></main>
-<footer><p>SoloStack — tools for a one-person business.</p></footer>
+<footer><p>SoloStack — tools for a one-person business. <a href="../about.html">About</a> · <a href="../privacy.html">Privacy</a></p></footer>
 <script>
 (function () {
   var form = document.getElementById('cost-form');
@@ -99,7 +105,7 @@
         return;
       }
       errorEl.textContent = '';
-      e.target.closest('.tool-row').remove();
+      var row = e.target.closest('.tool-row'); var next = row.nextElementSibling || row.previousElementSibling; row.remove(); if (next) { var f = next.querySelector('.tool-name'); if (f) f.focus(); }
     }
   });
 
@@ -109,25 +115,25 @@
     resultEl.hidden = true;
     var total = 0, count = 0;
     var costs = rowsEl.querySelectorAll('.tool-cost');
+    costs.forEach(function (c) { c.classList.remove('invalid'); c.removeAttribute('aria-invalid'); });
     for (var i = 0; i < costs.length; i++) {
       var el = costs[i];
-      el.classList.remove('invalid');
       var raw = el.value.trim();
       if (raw === '') {
-        el.classList.add('invalid');
+        el.classList.add('invalid'); el.setAttribute('aria-invalid','true');
         errorEl.textContent = 'Every tool needs a monthly cost — enter 0 for a free tool.';
         el.focus();
         return;
       }
       var n = Number(raw);
       if (!isFinite(n)) {
-        el.classList.add('invalid');
+        el.classList.add('invalid'); el.setAttribute('aria-invalid','true');
         errorEl.textContent = 'Please enter numbers only — no text or symbols in the cost fields.';
         el.focus();
         return;
       }
       if (n < 0) {
-        el.classList.add('invalid');
+        el.classList.add('invalid'); el.setAttribute('aria-invalid','true');
         errorEl.textContent = 'Negative costs are not allowed.';
         el.focus();
         return;
@@ -151,6 +157,7 @@
       tipEl.textContent = 'Tip: under $50 a month is a healthy stack for a solo business. Revisit this list every 3 months — subscriptions creep up quietly.';
     }
     resultEl.hidden = false;
+    resultEl.setAttribute('tabindex','-1'); resultEl.focus({preventScroll:true});
   });
 })();
 </script>

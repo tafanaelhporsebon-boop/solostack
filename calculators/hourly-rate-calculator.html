@@ -1,8 +1,14 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en-US"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Freelance Hourly Rate Calculator — SoloStack</title>
-<meta name="description" content="Free freelance hourly rate calculator: enter your target yearly income, billable hours and expenses, and get the hourly rate you should charge — plus a buffer rate for taxes and slow weeks.">
+<meta name="description" content="Free hourly rate calculator for freelancers: enter target income, billable hours and expenses to find the rate you should charge, plus a 20% buffer.">
+<link rel="canonical" href="https://tafanaelhporsebon-boop.github.io/solostack/calculators/hourly-rate-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SoloStack">
+<meta property="og:title" content="Freelance Hourly Rate Calculator — SoloStack">
+<meta property="og:description" content="Free hourly rate calculator for freelancers: enter target income, billable hours and expenses to find the rate you should charge, plus a 20% buffer.">
+<meta property="og:url" content="https://tafanaelhporsebon-boop.github.io/solostack/calculators/hourly-rate-calculator.html">
 <link rel="stylesheet" href="../style.css">
 <style>
 label{display:block;font-weight:600;margin:1rem 0 .25rem}
@@ -18,7 +24,7 @@ button:hover{background:#1d4ed8}
 </style></head>
 <body><header><a class="brand" href="../index.html">SoloStack</a>
 <p class="tagline">The right tools for a one-person business.</p>
-<nav><a href="../index.html">Home</a></nav></header>
+<nav><a href="../index.html">Home</a> · <a href="../about.html">About</a> · <a href="../privacy.html">Privacy</a></nav></header>
 <main><article>
 <h1>Freelance Hourly Rate Calculator</h1>
 <p>Most freelancers guess their rate — and undercharge. Enter the income you actually want, the hours you can realistically bill, and your business costs. The calculator does the rest. No sign-up, nothing is sent anywhere: everything runs in your browser.</p>
@@ -44,7 +50,7 @@ button:hover{background:#1d4ed8}
 <p class="error" id="error" role="alert"></p>
 </form>
 
-<div class="result" id="result" hidden>
+<div class="result" id="result" hidden aria-live="polite" aria-atomic="true">
 <p>Your suggested hourly rate:</p>
 <p class="big" id="rate">$0 / hour</p>
 <p>With a 20% buffer for taxes and slow weeks: <span class="buffer" id="buffer-rate">$0 / hour</span></p>
@@ -56,7 +62,7 @@ button:hover{background:#1d4ed8}
 </article>
 <p class="note">A calculator is a starting point, not a price quote. Check what others in your niche charge, then adjust. No affiliate links.</p>
 <p><a href="../index.html">&larr; Back to all guides</a></p></main>
-<footer><p>SoloStack — tools for a one-person business.</p></footer>
+<footer><p>SoloStack — tools for a one-person business. <a href="../about.html">About</a> · <a href="../privacy.html">Privacy</a></p></footer>
 <script>
 (function () {
   var form = document.getElementById('rate-form');
@@ -78,7 +84,7 @@ button:hover{background:#1d4ed8}
     e.preventDefault();
     errorEl.textContent = '';
     resultEl.hidden = true;
-    form.querySelectorAll('input').forEach(function (i) { i.classList.remove('invalid'); });
+    form.querySelectorAll('input').forEach(function (i) { i.classList.remove('invalid'); i.removeAttribute('aria-invalid'); });
 
     var income = readNum('income');
     var hours = readNum('hours');
@@ -86,7 +92,7 @@ button:hover{background:#1d4ed8}
     var expenses = readNum('expenses');
     var firstBad = [income, hours, weeks, expenses].find(function (r) { return !r.ok; });
     if (firstBad) {
-      firstBad.el.classList.add('invalid');
+      firstBad.el.classList.add('invalid'); firstBad.el.setAttribute('aria-invalid','true');
       errorEl.textContent = firstBad.msg;
       firstBad.el.focus();
       return;
@@ -97,7 +103,7 @@ button:hover{background:#1d4ed8}
 
     function fail(id, msg) {
       var el = document.getElementById(id);
-      el.classList.add('invalid');
+      el.classList.add('invalid'); el.setAttribute('aria-invalid','true');
       errorEl.textContent = msg;
       el.focus();
     }
@@ -114,6 +120,7 @@ button:hover{background:#1d4ed8}
       ' billable hours = ' + money.format(base) + '/hour. The buffer rate (' + money.format(buffer) +
       '/hour) adds 20% for taxes and weeks with no billable work.';
     resultEl.hidden = false;
+    resultEl.setAttribute('tabindex','-1'); resultEl.focus({preventScroll:true});
   });
 })();
 </script>
