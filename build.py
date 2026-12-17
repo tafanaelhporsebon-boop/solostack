@@ -8,7 +8,8 @@ Protected items that MUST survive every build (trio audit 2026-12-13):
 - Pinterest domain verification meta tag on index.html
 - google*.html verification file (not generated here; never delete it)
 """
-import re, html, pathlib
+import re, html, json, pathlib
+from datetime import date as _date
 
 ROOT = pathlib.Path(__file__).parent
 ARTIGOS = ROOT.parent / "artigos"
@@ -18,30 +19,91 @@ OUT.mkdir(parents=True, exist_ok=True)
 BRAND = "SoloStack"
 TAGLINE = "The right tools for a one-person business."
 SITE_URL = "https://tafanaelhporsebon-boop.github.io/solostack"
-UPDATED = "December 13, 2026"
+UPDATED = "December 16, 2026"
+UPDATED_ISO = "2026-12-16"
+OG_IMAGE = f"{SITE_URL}/og.jpg"
 PINTEREST_META = '<meta name="p:domain_verify" content="d975bdc504f5d284152ee2245f1cc3f3">'
 
 def esc(s):
     return html.escape(s)
 
-def head(title, desc, path, extra=""):
+def head(title, desc, path, extra="", og_type="website", published="", prefix=""):
     url = f"{SITE_URL}/{path}" if path else f"{SITE_URL}/"
+    article_times = ""
+    if og_type == "article":
+        if published:
+            article_times += f'\n<meta property="article:published_time" content="{published}">'
+        article_times += f'\n<meta property="article:modified_time" content="{UPDATED_ISO}">'
     return f"""<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
-<meta property="og:type" content="website">
+<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="{BRAND}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
+<meta property="og:image" content="{OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">{article_times}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<meta name="twitter:image" content="{OG_IMAGE}">
 {extra}"""
 
+def json_ld(obj):
+    return ('<script type="application/ld+json">'
+            + json.dumps(obj, ensure_ascii=False) + "</script>")
+
+ORG = {"@type": "Organization", "name": BRAND, "url": f"{SITE_URL}/",
+       "logo": OG_IMAGE}
+
+def article_schema(title, desc, slug, published):
+    url = f"{SITE_URL}/articles/{slug}.html"
+    article = {"@context": "https://schema.org", "@type": "Article",
+               "headline": title, "description": desc, "url": url,
+               "image": OG_IMAGE, "inLanguage": "en-US",
+               "author": {"@type": "Organization", "name": f"{BRAND} editorial team"},
+               "publisher": ORG, "dateModified": UPDATED_ISO,
+               "mainEntityOfPage": url}
+    if published:
+        article["datePublished"] = published
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+              "itemListElement": [
+                  {"@type": "ListItem", "position": 1, "name": "Home",
+                   "item": f"{SITE_URL}/"},
+                  {"@type": "ListItem", "position": 2, "name": title,
+                   "item": url}]}
+    return json_ld(article) + "\n" + json_ld(crumbs)
+
+def home_schema(desc):
+    return json_ld({"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "name": BRAND, "url": f"{SITE_URL}/",
+         "description": desc, "inLanguage": "en-US", "publisher": ORG},
+        dict(ORG, **{"@context": "https://schema.org",
+                     "description": TAGLINE})]})
+
+def page_title(title):
+    # Append the brand only while the full <title> stays within 60 chars.
+    full = title + " — " + BRAND
+    return full if len(full) <= 60 else title
+
+def long_date(iso):
+    try:
+        return _date.fromisoformat(iso).strftime("%B %-d, %Y")
+    except ValueError:
+        return iso
+
 def chrome(prefix):
-    return (f'<header><a class="brand" href="{prefix}index.html">{BRAND}</a>\n'
+    home = prefix if prefix else "./"
+    return (f'<header><a class="brand" href="{home}">{BRAND}</a>\n'
             f'<p class="tagline">{TAGLINE}</p>\n'
-            f'<nav><a href="{prefix}index.html">Home</a> · <a href="{prefix}about.html">About</a> · '
+            f'<nav><a href="{home}">Home</a> · '
+            f'<a href="{home}#calculators">Calculators</a> · '
+            f'<a href="{prefix}about.html">About</a> · '
             f'<a href="{prefix}privacy.html">Privacy</a></nav></header>')
 
 def footer(prefix):
@@ -120,16 +182,17 @@ for md_path in sorted(ARTIGOS.glob("[0-9]*.md")):
     desc = meta.get("meta_description", "")
     date = meta.get("date", "")
     byline = (f'<p class="byline">By the {BRAND} editorial team'
-              + (f' · Published {esc(date)}' if date else '')
-              + f' · Updated {UPDATED} · <a href="../about.html">How we research</a></p>')
+              + (f' · Published <time datetime="{esc(date)}">{long_date(date)}</time>' if date else '')
+              + f' · Updated <time datetime="{UPDATED_ISO}">{UPDATED}</time>'
+              + ' · <a href="../about.html">How we research</a></p>')
     doc = f"""<!DOCTYPE html>
-<html lang="en-US"><head>{head(title + " — " + BRAND, desc, f"articles/{slug}.html")}
+<html lang="en-US"><head>{head(page_title(title), desc, f"articles/{slug}.html", article_schema(title, desc, slug, date), og_type="article", published=date, prefix="../")}
 <link rel="stylesheet" href="../style.css"></head>
 <body>{chrome("../")}
 <main><article>{byline}
 {body}</article>
 <p class="note">Prices are US list prices from vendor pages and may have changed — confirm on the official pricing page linked in Sources before you buy. No affiliate links.</p>
-<p><a href="../index.html">&larr; Back to all guides</a></p></main>
+<p><a href="../">&larr; Back to all guides</a></p></main>
 {footer("../")}
 </body></html>"""
     (OUT / f"{slug}.html").write_text(doc, encoding="utf-8")
@@ -143,18 +206,18 @@ cards = "".join(
 
 index_desc = "Research-based comparisons of tools solo freelancers and creators actually use — project management, AI writing, email and invoicing, with vendor prices."
 index = f"""<!DOCTYPE html>
-<html lang="en-US"><head>{head(BRAND + " — The right tools for a one-person business", index_desc, "", PINTEREST_META)}
+<html lang="en-US"><head>{head(BRAND + " — The right tools for a one-person business", index_desc, "", PINTEREST_META + "\n" + home_schema(index_desc))}
 <link rel="stylesheet" href="style.css"></head>
 <body>{chrome("")}
 <main><h1>Tools for people who work alone</h1>
 <p>No team, no IT department, no budget for five subscriptions that do the same job. Every guide here compares the tools solo freelancers and creators actually buy, with prices from the vendors' own pages and a clear pick at the end.</p>
 <section class="grid">{cards}</section>
-<section><h2>Free calculators</h2>
+<section id="calculators"><h2>Free calculators</h2>
 <p>No sign-up, no data leaves your browser — just the math.</p>
 <div class="grid">
-<article class="card"><h2><a href="calculators/hourly-rate-calculator.html">Freelance Hourly Rate Calculator</a></h2><p>Enter your target income, billable hours and expenses to find the hourly rate you should actually charge — plus a 20% buffer rate for taxes and slow weeks.</p>
+<article class="card"><h3><a href="calculators/hourly-rate-calculator.html">Freelance Hourly Rate Calculator</a></h3><p>Enter your target income, billable hours and expenses to find the hourly rate you should actually charge — plus a 20% buffer rate for taxes and slow weeks.</p>
 <p><a href="calculators/hourly-rate-calculator.html">Calculate your rate &rarr;</a></p></article>
-<article class="card"><h2><a href="calculators/tool-cost-calculator.html">Tool Cost Calculator</a></h2><p>Add up every tool subscription you pay for and see your real monthly and yearly total — with a tip when the stack gets expensive.</p>
+<article class="card"><h3><a href="calculators/tool-cost-calculator.html">Tool Cost Calculator</a></h3><p>Add up every tool subscription you pay for and see your real monthly and yearly total — with a tip when the stack gets expensive.</p>
 <p><a href="calculators/tool-cost-calculator.html">Add up my tools &rarr;</a></p></article>
 </div></section>
 <section><h2>How we research</h2>
@@ -165,12 +228,16 @@ index = f"""<!DOCTYPE html>
 (ROOT / "index.html").write_text(index, encoding="utf-8")
 
 def simple_page(fname, title, desc, body):
+    schema = json_ld({"@context": "https://schema.org", "@type": "WebPage",
+                      "name": title, "description": desc,
+                      "url": f"{SITE_URL}/{fname}", "inLanguage": "en-US",
+                      "publisher": ORG})
     doc = f"""<!DOCTYPE html>
-<html lang="en-US"><head>{head(title + " — " + BRAND, desc, fname)}
+<html lang="en-US"><head>{head(page_title(title), desc, fname, schema)}
 <link rel="stylesheet" href="style.css"></head>
 <body>{chrome("")}
 <main><article>{body}</article>
-<p><a href="index.html">&larr; Back to all guides</a></p></main>
+<p><a href="./">&larr; Back to all guides</a></p></main>
 {footer("")}
 </body></html>"""
     (ROOT / fname).write_text(doc, encoding="utf-8")
@@ -210,8 +277,14 @@ urls = [""] + [f"articles/{slug}.html" for _, slug, _ in articles] + [
     "about.html", "privacy.html"]
 sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-           + "".join(f"  <url><loc>{SITE_URL}/{u}</loc></url>\n" for u in urls)
+           + "".join(f"  <url><loc>{SITE_URL}/{u}</loc>"
+                     f"<lastmod>{UPDATED_ISO}</lastmod></url>\n" for u in urls)
            + "</urlset>\n")
 (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
 (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", encoding="utf-8")
+(ROOT / "favicon.svg").write_text(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="12" fill="#0a1f44"/>'
+    '<text x="32" y="45" font-family="Georgia, serif" font-size="38" '
+    'fill="#d4af37" text-anchor="middle">S</text></svg>\n', encoding="utf-8")
 print(f"Built {len(articles)} articles + about + privacy + sitemap ({len(urls)} URLs)")
