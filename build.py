@@ -79,6 +79,27 @@ def article_schema(title, desc, slug, published):
                    "item": url}]}
     return json_ld(article) + "\n" + json_ld(crumbs)
 
+def faq_schema(text):
+    """FAQPage JSON-LD from the article's FAQ section (h3 questions)."""
+    m = re.search(r"^## (?:Frequently asked questions|FAQ)\s*$(.*?)(?=^## |\Z)",
+                  text, re.M | re.S)
+    if not m:
+        return ""
+    items = []
+    for q, a in re.findall(r"^### (.+?)\s*$\n(.*?)(?=^### |^## |\Z)",
+                           m.group(1), re.M | re.S):
+        answer = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", a)
+        answer = re.sub(r"[*_`]", "", answer)
+        answer = " ".join(answer.split())
+        if q.strip() and answer:
+            items.append({"@type": "Question", "name": q.strip(),
+                          "acceptedAnswer": {"@type": "Answer",
+                                             "text": answer}})
+    if not items:
+        return ""
+    return "\n" + json_ld({"@context": "https://schema.org",
+                           "@type": "FAQPage", "mainEntity": items})
+
 def home_schema(desc):
     return json_ld({"@context": "https://schema.org", "@graph": [
         {"@type": "WebSite", "name": BRAND, "url": f"{SITE_URL}/",
@@ -186,7 +207,7 @@ for md_path in sorted(ARTIGOS.glob("[0-9]*.md")):
               + f' · Updated <time datetime="{UPDATED_ISO}">{UPDATED}</time>'
               + ' · <a href="../about.html">How we research</a></p>')
     doc = f"""<!DOCTYPE html>
-<html lang="en-US"><head>{head(page_title(title), desc, f"articles/{slug}.html", article_schema(title, desc, slug, date), og_type="article", published=date, prefix="../")}
+<html lang="en-US"><head>{head(page_title(title), desc, f"articles/{slug}.html", article_schema(title, desc, slug, date) + faq_schema(text), og_type="article", published=date, prefix="../")}
 <link rel="stylesheet" href="../style.css"></head>
 <body>{chrome("../")}
 <main><article>{byline}
