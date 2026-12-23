@@ -19,8 +19,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 BRAND = "SoloStack"
 TAGLINE = "The right tools for a one-person business."
 SITE_URL = "https://tafanaelhporsebon-boop.github.io/solostack"
-UPDATED = "December 16, 2026"
-UPDATED_ISO = "2026-12-16"
+UPDATED = "December 23, 2026"
+UPDATED_ISO = "2026-12-23"
 OG_IMAGE = f"{SITE_URL}/og.jpg"
 PINTEREST_META = '<meta name="p:domain_verify" content="d975bdc504f5d284152ee2245f1cc3f3">'
 
@@ -243,7 +243,7 @@ def simple_page(fname, title, desc, body):
     (ROOT / fname).write_text(doc, encoding="utf-8")
 
 simple_page("about.html", "About SoloStack",
-  "What SoloStack is, how we research tool comparisons, where our prices come from, and what we do not claim.",
+  "What SoloStack is, how we research tool comparisons for solo freelancers and creators, where our prices come from, and what we do not claim.",
   f"""<h1>About SoloStack</h1>
 <p class="byline">By the {BRAND} editorial team · Updated {UPDATED}</p>
 <p>SoloStack is a small, independent guide to the tools people who work alone actually pay for: project management, AI writing, email marketing, invoicing, scheduling, time tracking and design. The reader we write for has no team, no IT department and no budget for five subscriptions that do the same job.</p>
@@ -257,7 +257,7 @@ simple_page("about.html", "About SoloStack",
 <p>Tools change fast. When a price or plan changes, we update the guide and its updated date. If you spot an error, the official source linked in the guide is the fastest way to check the current figure.</p>""")
 
 simple_page("privacy.html", "Privacy Policy",
-  "SoloStack privacy policy: a static site with no accounts, no forms and calculators that run entirely in your browser.",
+  "SoloStack privacy policy: a static site with no accounts, no forms, no ad cookies of our own, and calculators that run entirely in your browser.",
   f"""<h1>Privacy Policy</h1>
 <p class="byline">By the {BRAND} editorial team · Updated {UPDATED}</p>
 <h2>The short version</h2>
