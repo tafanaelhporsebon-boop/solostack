@@ -67,7 +67,7 @@ def article_schema(title, desc, slug, published):
                "headline": title, "description": desc, "url": url,
                "image": OG_IMAGE, "inLanguage": "en-US",
                "author": {"@type": "Organization", "name": f"{BRAND} editorial team"},
-               "publisher": ORG, "dateModified": UPDATED_ISO,
+               "publisher": ORG, "dateModified": max(published, UPDATED_ISO) if published else UPDATED_ISO,
                "mainEntityOfPage": url}
     if published:
         article["datePublished"] = published
@@ -202,9 +202,11 @@ for md_path in sorted(ARTIGOS.glob("[0-9]*.md")):
     title = meta.get("title", slug)
     desc = meta.get("meta_description", "")
     date = meta.get("date", "")
+    modified_iso = max(date, UPDATED_ISO) if date else UPDATED_ISO
+    modified = long_date(modified_iso)
     byline = (f'<p class="byline">By the {BRAND} editorial team'
               + (f' · Published <time datetime="{esc(date)}">{long_date(date)}</time>' if date else '')
-              + f' · Updated <time datetime="{UPDATED_ISO}">{UPDATED}</time>'
+              + f' · Updated <time datetime="{modified_iso}">{modified}</time>'
               + ' · <a href="../about.html">How we research</a></p>')
     doc = f"""<!DOCTYPE html>
 <html lang="en-US"><head>{head(page_title(title), desc, f"articles/{slug}.html", article_schema(title, desc, slug, date) + faq_schema(text), og_type="article", published=date, prefix="../")}
