@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://tafanaelhporsebon-boop.github.io/solostack/sitemap.xml
+Sitemap: https://solostack-tools.vercel.app/sitemap.xml
